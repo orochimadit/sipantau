@@ -1,0 +1,115 @@
+{
+  "study": {
+    "title": "Wildfire-Induced Air Pollution Forecasting: Multi-Pollutant Feature Assessment and Deep Recurrent Sequence Learning for Extreme Smoke Episodes",
+    "journal": "Air Quality, Atmosphere & Health (Springer, Scopus Q2)",
+    "doi": "10.1007/s11869-026-02155-6",
+    "url": "https://link.springer.com/article/10.1007/s11869-026-02155-6",
+    "contract": "290/C3/DT.05.00/PL-BARU/2026",
+    "raw_records": 80400,
+    "sanitized_records": 73084,
+    "removed_artifacts": 7316,
+    "extreme_episodes_gt300": 73,
+    "tkt": 3
+  },
+  "feature_importance": [
+    {
+      "feature": "Carbon Monoxide (CO)",
+      "weight_pct": 68.8
+    },
+    {
+      "feature": "Sulfur Dioxide (SO2)",
+      "weight_pct": 14.5
+    },
+    {
+      "feature": "Nitrogen Dioxide (NO2)",
+      "weight_pct": 7.2
+    },
+    {
+      "feature": "Ozone (O3)",
+      "weight_pct": 5.8
+    },
+    {
+      "feature": "Hydrocarbons (HC)",
+      "weight_pct": 3.7
+    }
+  ],
+  "models": [
+    {
+      "name": "Linear Regression (Baseline)",
+      "mae": 24.15,
+      "mse": 1047.85,
+      "rmse": 32.37,
+      "r2": 0.19,
+      "extreme_r2": null
+    },
+    {
+      "name": "Random Forest Regressor",
+      "mae": 16.42,
+      "mse": 491.58,
+      "rmse": 22.17,
+      "r2": 0.62,
+      "extreme_r2": 0.34
+    },
+    {
+      "name": "Deep LSTM (t+1 jam)",
+      "mae": 8.12,
+      "mse": 142.3,
+      "rmse": 11.93,
+      "r2": 0.89,
+      "extreme_r2": 0.81
+    },
+    {
+      "name": "Deep LSTM (t+3 jam)",
+      "mae": 11.45,
+      "mse": 232.85,
+      "rmse": 15.26,
+      "r2": 0.82,
+      "extreme_r2": null
+    },
+    {
+      "name": "Deep LSTM (t+6 jam)",
+      "mae": 15.82,
+      "mse": 349.28,
+      "rmse": 18.69,
+      "r2": 0.73,
+      "extreme_r2": null
+    }
+  ],
+  "ispu_thresholds": [
+    {
+      "category": "Baik",
+      "min": 0,
+      "max": 50,
+      "color": "#16a34a",
+      "advice": "Kualitas udara sangat baik. Aktivitas luar ruang aman dilakukan."
+    },
+    {
+      "category": "Sedang",
+      "min": 51,
+      "max": 100,
+      "color": "#2563eb",
+      "advice": "Kualitas udara masih dapat diterima; kelompok sensitif tetap waspada."
+    },
+    {
+      "category": "Tidak Sehat",
+      "min": 101,
+      "max": 200,
+      "color": "#d97706",
+      "advice": "Kurangi aktivitas luar ruang berat, gunakan masker N95/KN95 bagi kelompok rentan."
+    },
+    {
+      "category": "Sangat Tidak Sehat",
+      "min": 201,
+      "max": 300,
+      "color": "#dc2626",
+      "advice": "Hindari aktivitas luar ruang, aktifkan penjernih udara & siapkan fasilitas kesehatan."
+    },
+    {
+      "category": "Berbahaya",
+      "min": 301,
+      "max": 999,
+      "color": "#4c1d95",
+      "advice": "DARURAT KABUT ASAP: Tetap di dalam ruangan tertutup, tutup sekolah/aktivitas luar, dan mobilisasi darurat."
+    }
+  ]
+}

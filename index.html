@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SIPANTAU — Sistem Prediksi &amp; Peringatan Dini ISPU Kalimantan Barat</title>
+  <meta name="description" content="Prototipe sistem prediksi kualitas udara ISPU PM2.5 berbasis Deep Learning dan deteksi anomali Isolation Forest untuk mitigasi kebakaran hutan di Kalimantan Barat." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="assets/css/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="logo-pill">
+          <img src="assets/img/logo_unu_kalbar.png" alt="Logo UNU Kalbar" />
+        </div>
+        <div>
+          <div class="brand-title">SIPANTAU <span class="badge-live">TKT 3 • PDP 2026</span></div>
+          <div class="brand-sub">Sistem Prediksi &amp; Peringatan Dini Kualitas Udara (ISPU) Kalimantan Barat</div>
+        </div>
+      </div>
+      <div class="brand-right">
+        <a class="springer-link" href="https://link.springer.com/article/10.1007/s11869-026-02155-6" target="_blank" rel="noopener">
+          Artikel Springer Q2 ↗
+        </a>
+        <div class="logo-pill circle">
+          <img src="assets/img/logo_diktisaintek_berdampak.png" alt="Logo Diktisaintek Berdampak" />
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <nav class="nav-strip">
+    <div class="container nav-tabs" role="tablist">
+      <button class="tab-btn active" data-tab="overview">Peta &amp; Stasiun AQMS</button>
+      <button class="tab-btn" data-tab="simulator">Simulator Prediksi &amp; Anomali</button>
+      <button class="tab-btn" data-tab="episodes">Eksplorasi Episode Kabut Asap</button>
+      <button class="tab-btn" data-tab="benchmark">Benchmark Model &amp; Riset</button>
+    </div>
+  </nav>
+
+  <main class="container main-wrap">
+    <!-- KPI Summary -->
+    <section class="kpi-grid" aria-label="Ringkasan Dataset dan Kinerja">
+      <article class="kpi-card">
+        <div class="kpi-label">Korpus Telemetri ISPU</div>
+        <div class="kpi-value" id="kpi-records">80.400</div>
+        <div class="kpi-note">Observasi per jam (Jan 2021 – Agu 2025)</div>
+      </article>
+      <article class="kpi-card">
+        <div class="kpi-label">Jaringan Pemantauan</div>
+        <div class="kpi-value">8 Stasiun</div>
+        <div class="kpi-note">AQMS KLHK / DLH Kalimantan Barat</div>
+      </article>
+      <article class="kpi-card highlight">
+        <div class="kpi-label">Akurasi Deep LSTM (t+1 jam)</div>
+        <div class="kpi-value">R² = 0,89</div>
+        <div class="kpi-note">MAE 8,12 • RMSE 11,93 ISPU</div>
+      </article>
+      <article class="kpi-card">
+        <div class="kpi-label">Pelacak Kimia Utama</div>
+        <div class="kpi-value">CO (68,8%)</div>
+        <div class="kpi-note">100% puncak &gt;300 ISPU terjaga</div>
+      </article>
+    </section>
+
+    <!-- TAB 1: OVERVIEW & MAP -->
+    <section class="tab-panel active" id="tab-overview">
+      <div class="grid-2-map">
+        <div class="card">
+          <div class="card-header">
+            <h2>Peta Sebaran 8 Stasiun AQMS Kalimantan Barat</h2>
+            <span class="pill-info">Klik penanda stasiun untuk detail</span>
+          </div>
+          <div id="kalbar-map" class="map-box"></div>
+          <div class="legend-row">
+            <span><i class="dot" style="background:#16a34a"></i> Baik (0–50)</span>
+            <span><i class="dot" style="background:#2563eb"></i> Sedang (51–100)</span>
+            <span><i class="dot" style="background:#d97706"></i> Tidak Sehat (101–200)</span>
+            <span><i class="dot" style="background:#dc2626"></i> Sangat Tidak Sehat (201–300)</span>
+            <span><i class="dot" style="background:#4c1d95"></i> Berbahaya (&gt;300)</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Detail Stasiun Terpilih</h2>
+            <span class="pill-info" id="selected-station-region">Kalimantan Barat</span>
+          </div>
+          <div id="station-detail" class="station-detail"></div>
+        </div>
+      </div>
+
+      <div class="card mt-16">
+        <div class="card-header">
+          <h2>Inventaris Data Telemetri 8 Stasiun (ISPU Kalbar.csv)</h2>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table" id="stations-table">
+            <thead>
+              <tr>
+                <th>Nama Stasiun</th>
+                <th>Wilayah</th>
+                <th>Periode Data</th>
+                <th>Total Jam</th>
+                <th>Jam Aktif</th>
+                <th>Missing</th>
+                <th>Rata-rata PM2.5</th>
+                <th>Puncak Max PM2.5</th>
+                <th>Jam Ekstrem (&gt;150)</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: SIMULATOR PREDIKSI & ANOMALI -->
+    <section class="tab-panel" id="tab-simulator">
+      <div class="grid-2-sim">
+        <div class="card">
+          <div class="card-header">
+            <h2>Input Telemetri &amp; Skenario Uji</h2>
+          </div>
+          <div class="card-body">
+            <div class="preset-group">
+              <span class="preset-label">Skenario Uji Cepat:</span>
+              <div class="preset-btns">
+                <button class="preset-btn" data-preset="normal">Kondisi Normal (Baik)</button>
+                <button class="preset-btn" data-preset="unhealthy">Kabut Asap (Tidak Sehat)</button>
+                <button class="preset-btn" data-preset="extreme">Episode Ekstrem (&gt;150)</button>
+                <button class="preset-btn warn" data-preset="anomaly">Uji Anomali Sensor</button>
+              </div>
+            </div>
+
+            <form id="sim-form" class="sim-form">
+              <div class="form-row">
+                <label for="sim-station">Stasiun Pemantauan</label>
+                <select id="sim-station"></select>
+              </div>
+              <div class="form-grid-2">
+                <div class="form-row">
+                  <label for="sim-pm25">PM2.5 Saat Ini (ISPU)</label>
+                  <input type="number" id="sim-pm25" min="0" max="700" step="1" value="145" />
+                </div>
+                <div class="form-row">
+                  <label for="sim-trend">Tren 3 Jam Terakhir (Δ PM2.5/jam)</label>
+                  <input type="number" id="sim-trend" min="-80" max="120" step="1" value="12" />
+                </div>
+              </div>
+              <div class="form-grid-2">
+                <div class="form-row">
+                  <label for="sim-co">Carbon Monoxide / CO (ISPU)</label>
+                  <input type="number" id="sim-co" min="0" max="200" step="1" value="38" />
+                </div>
+                <div class="form-row">
+                  <label for="sim-so2">Sulfur Dioxide / SO2 (ISPU)</label>
+                  <input type="number" id="sim-so2" min="0" max="150" step="1" value="24" />
+                </div>
+              </div>
+              <button type="submit" class="btn-primary">Jalankan Deteksi Anomali &amp; Prediksi LSTM</button>
+            </form>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Hasil Analisis &amp; Peringatan Dini</h2>
+            <span class="pill-info" id="sim-qa-badge">QA/QC Aktif</span>
+          </div>
+          <div class="card-body">
+            <div id="anomaly-banner" class="alert-box ok"></div>
+            <div class="forecast-grid" id="forecast-grid"></div>
+            <div id="mitigation-box" class="mitigation-box"></div>
+            <div class="chart-sm-wrap">
+              <canvas id="sim-chart"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: EPISODES -->
+    <section class="tab-panel" id="tab-episodes">
+      <div class="card">
+        <div class="card-header">
+          <h2>Eksplorasi Deret Waktu Episode Kebakaran Hutan (Data Riil 2021–2025)</h2>
+          <select id="episode-select" class="select-inline"></select>
+        </div>
+        <div class="card-body">
+          <p class="desc-muted" id="episode-meta"></p>
+          <div class="chart-lg-wrap">
+            <canvas id="episode-chart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <div class="card mt-16">
+        <div class="card-header">
+          <h2>Tren Bulanan Jaringan AQMS Kalimantan Barat (PM2.5 &amp; Pelacak CO)</h2>
+        </div>
+        <div class="card-body">
+          <div class="chart-md-wrap">
+            <canvas id="monthly-chart"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: BENCHMARK -->
+    <section class="tab-panel" id="tab-benchmark">
+      <div class="grid-2-sim">
+        <div class="card">
+          <div class="card-header">
+            <h2>Perbandingan Kinerja Model Prediksi (Out-of-Sample N = 10.963 Jam)</h2>
+          </div>
+          <div class="card-body">
+            <div class="table-wrap">
+              <table class="data-table" id="benchmark-table">
+                <thead>
+                  <tr>
+                    <th>Arsitektur Model</th>
+                    <th>MAE</th>
+                    <th>MSE</th>
+                    <th>RMSE</th>
+                    <th>Skor R²</th>
+                    <th>R² Asap Ekstrem (&gt;150)</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+            <div class="chart-md-wrap mt-16">
+              <canvas id="benchmark-chart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h2>Bobot Kepentingan Fitur Pelacak Kimia (Gini Importance)</h2>
+          </div>
+          <div class="card-body">
+            <div class="chart-md-wrap">
+              <canvas id="feature-chart"></canvas>
+            </div>
+            <div class="research-box mt-16">
+              <h3>Referensi Publikasi &amp; Akuntabilitas Riset</h3>
+              <p><strong>Judul:</strong> <span id="study-title"></span></p>
+              <p><strong>Jurnal:</strong> <span id="study-journal"></span></p>
+              <p><strong>DOI:</strong> <a id="study-doi" href="#" target="_blank" rel="noopener"></a></p>
+              <p><strong>Statistik Sanitasi:</strong> <span id="study-sanitization"></span></p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div>
+        <strong>SIPANTAU</strong> — Luaran Prototipe Teknologi Penelitian Dosen Pemula (PDP) 2026 • Kontrak No. <code>290/C3/DT.05.00/PL-BARU/2026</code>
+      </div>
+      <div>
+        Universitas Nahdlatul Ulama Kalimantan Barat • Didanai oleh Kemdiktisaintek RI • Data: DLH/KLHK Kalbar &amp; BMKG
+      </div>
+    </div>
+  </footer>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+  <script src="assets/js/app.js"></script>
+</body>
+</html>
